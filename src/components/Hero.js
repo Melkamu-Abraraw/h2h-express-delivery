@@ -177,7 +177,7 @@ export default function Hero() {
             className={`hero-fade-up delay-500 flex gap-3 flex-wrap ${loaded ? "visible" : ""}`}
           >
             <a
-              href="https://ship.handtohandexpress.com/"
+              href="https://portal.handtohandexpress.com/ship"
               target="_blank"
               rel="noopener noreferrer"
               className="bg-[rgb(var(--color-brand))] hover:bg-[rgb(var(--color-brand-light))] hover:scale-105 active:scale-95 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-200"
