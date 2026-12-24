@@ -35,22 +35,59 @@ const PREVIEW_IDLE = { status: "idle", product: null, switching: false };
 function formatPrice(price, currency, locale) {
   if (price == null) return null;
   try {
-    return new Intl.NumberFormat(locale === "en" ? "en-CA" : locale, {
-      style: "currency",
-      currency: currency || "CAD",
-      currencyDisplay: "narrowSymbol",
-    }).format(price) + (currency ? ` ${currency}` : "");
+    return (
+      new Intl.NumberFormat(locale === "en" ? "en-CA" : locale, {
+        style: "currency",
+        currency: currency || "CAD",
+        currencyDisplay: "narrowSymbol",
+      }).format(price) + (currency ? ` ${currency}` : "")
+    );
   } catch {
     return `${price}${currency ? ` ${currency}` : ""}`;
   }
 }
 
 const STORES = [
-  { name: "Amazon", href: "https://www.amazon.ca", src: "/images/stores/amazon-logo.png", width: 508, height: 159, className: "h-5 translate-y-[3px]" },
-  { name: "SHEIN", href: "https://ca.shein.com", src: "/images/stores/shein-logo.png", width: 451, height: 96, className: "h-3" },
-  { name: "Walmart", href: "https://www.walmart.ca", src: "/images/stores/walmart-logo.png", width: 615, height: 156, className: "h-4" },
-  { name: "eBay", href: "https://www.ebay.ca", src: "/images/stores/ebay-logo.png", width: 708, height: 282, className: "h-5" },
-  { name: "AliExpress", href: "https://www.aliexpress.com", src: "/images/stores/aliexpress-logo.png", width: 720, height: 157, className: "h-4" },
+  {
+    name: "Amazon",
+    href: "https://www.amazon.ca",
+    src: "/images/stores/amazon-logo.png",
+    width: 508,
+    height: 159,
+    className: "h-5 translate-y-[3px]",
+  },
+  {
+    name: "SHEIN",
+    href: "https://ca.shein.com",
+    src: "/images/stores/shein-logo.png",
+    width: 451,
+    height: 96,
+    className: "h-3",
+  },
+  {
+    name: "Walmart",
+    href: "https://www.walmart.ca",
+    src: "/images/stores/walmart-logo.png",
+    width: 615,
+    height: 156,
+    className: "h-4",
+  },
+  {
+    name: "eBay",
+    href: "https://www.ebay.ca",
+    src: "/images/stores/ebay-logo.png",
+    width: 708,
+    height: 282,
+    className: "h-5",
+  },
+  {
+    name: "AliExpress",
+    href: "https://www.aliexpress.com",
+    src: "/images/stores/aliexpress-logo.png",
+    width: 720,
+    height: 157,
+    className: "h-4",
+  },
 ];
 
 const STEP_ICONS = [Link2, Receipt, Package, House];
@@ -69,9 +106,10 @@ const EMPTY = {
   contactMethod: "",
 };
 
-// Requests are sent as a chat message to this number: 0994104901 (Ethiopia, +251 99 410 4901).
-// Change it here when the business number changes.
-const REQUEST_PHONE = "251994104901";
+// Requests are sent as a chat message to this number: +1 (437) 997-7533 (Canada).
+// Change it here when the business number changes. Digits only, with country
+// code: the wa.me and t.me links break with "+", spaces or brackets.
+const REQUEST_PHONE = "14379977533";
 
 // reCAPTCHA v2 site key (public). Without it the checkbox is hidden and the
 // server skips the reCAPTCHA step (handy for local development).
@@ -110,7 +148,15 @@ function linkErrorText(reason, t) {
 // `needsDetails`: the item description is only required when there is no preview.
 function validate(form, t, needsDetails) {
   const errors = {};
-  const required = ["name", "phone", "email", "productLink", "quantity", "city", "contactMethod"];
+  const required = [
+    "name",
+    "phone",
+    "email",
+    "productLink",
+    "quantity",
+    "city",
+    "contactMethod",
+  ];
   if (needsDetails) required.push("productDetails");
   for (const key of required) {
     if (!String(form[key]).trim()) errors[key] = t("form.errors.required");
@@ -180,7 +226,9 @@ function QuantityStepper({ value, onChange, t, error }) {
     "cursor-pointer w-9 h-9 flex items-center justify-center text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40";
   return (
     <div>
-      <p className="text-xs font-semibold text-gray-700">{t("form.quantity")}</p>
+      <p className="text-xs font-semibold text-gray-700">
+        {t("form.quantity")}
+      </p>
       <div className="mt-1.5 inline-flex items-center rounded border border-gray-200 bg-white">
         <button
           type="button"
@@ -284,7 +332,11 @@ export default function BuyForMe() {
       async () => {
         // Rejected links show their error once typing pauses (not mid-typing).
         if (!check.ok) {
-          setPreview({ ...PREVIEW_IDLE, status: "rejected", reason: check.reason });
+          setPreview({
+            ...PREVIEW_IDLE,
+            status: "rejected",
+            reason: check.reason,
+          });
           return;
         }
         const ctrl = new AbortController();
@@ -303,7 +355,11 @@ export default function BuyForMe() {
           }
           if (!data.ok) {
             if (["store", "unsafe", "invalid", "short"].includes(data.reason)) {
-              setPreview({ ...PREVIEW_IDLE, status: "rejected", reason: data.reason });
+              setPreview({
+                ...PREVIEW_IDLE,
+                status: "rejected",
+                reason: data.reason,
+              });
               return;
             }
             throw new Error(data.reason || "unavailable");
@@ -355,25 +411,32 @@ export default function BuyForMe() {
     return variants.some(
       (v) =>
         v.values[key] === value &&
-        Object.entries(selected).every(([k, val]) => k === key || v.values[k] === val),
+        Object.entries(selected).every(
+          ([k, val]) => k === key || v.values[k] === val,
+        ),
     );
   }
 
   function swatchFor(key, value) {
-    return product?.variants?.find((v) => v.values[key] === value && v.image)?.image;
+    return product?.variants?.find((v) => v.values[key] === value && v.image)
+      ?.image;
   }
 
   function chooseOption(key, value) {
     let next = { ...selected, [key]: value };
     const variants = product?.variants || [];
     const match =
-      variants.find((v) => Object.entries(next).every(([k, val]) => v.values[k] === val)) ||
-      variants.find((v) => v.values[key] === value);
+      variants.find((v) =>
+        Object.entries(next).every(([k, val]) => v.values[k] === val),
+      ) || variants.find((v) => v.values[key] === value);
     if (match) next = { ...next, ...match.values };
     setSelected(next);
 
     if (match?.image) {
-      setPreview((p) => ({ ...p, product: { ...p.product, images: [match.image] } }));
+      setPreview((p) => ({
+        ...p,
+        product: { ...p.product, images: [match.image] },
+      }));
       setActiveImage(0);
     }
     if (match?.url && match.url !== product.url) {
@@ -480,12 +543,15 @@ export default function BuyForMe() {
           .join(", ");
 
     // Image: the store's own picture when the product was loaded.
-    const productImage = product ? product.images?.[0] || product.image || "" : "";
+    const productImage = product
+      ? product.images?.[0] || product.image || ""
+      : "";
 
     const itemName = form.productDetails.trim() || product?.title || "";
-    const storePrice = product?.price != null
-      ? formatPrice(product.price, product.currency, locale)
-      : form.price.trim();
+    const storePrice =
+      product?.price != null
+        ? formatPrice(product.price, product.currency, locale)
+        : form.price.trim();
     const message = [
       "Hi H2H Express, I'd like to request an item (Buy for Me).",
       "",
@@ -763,7 +829,9 @@ export default function BuyForMe() {
                         <div className="h-7 w-1/3 rounded bg-gray-100" />
                         <div className="h-11 w-full rounded bg-gray-100" />
                       </div>
-                      <span className="sr-only">{t("form.preview.loading")}</span>
+                      <span className="sr-only">
+                        {t("form.preview.loading")}
+                      </span>
                     </div>
                   )}
 
@@ -789,7 +857,11 @@ export default function BuyForMe() {
                         <p className="truncate text-xs text-gray-500">
                           {[
                             product.price != null &&
-                              formatPrice(product.price, product.currency, locale),
+                              formatPrice(
+                                product.price,
+                                product.currency,
+                                locale,
+                              ),
                             ...Object.entries(selected).map(([, v]) => v),
                             `${t("form.quantity")}: ${form.quantity}`,
                           ]
@@ -893,7 +965,11 @@ export default function BuyForMe() {
                                 preview.switching ? "opacity-40" : ""
                               }`}
                             >
-                              {formatPrice(product.price, product.currency, locale)}
+                              {formatPrice(
+                                product.price,
+                                product.currency,
+                                locale,
+                              )}
                             </p>
                           ) : (
                             <p className="text-sm text-gray-500">
@@ -913,14 +989,19 @@ export default function BuyForMe() {
                                 {optionGroups
                                   .filter((o) => o.mode === "select")
                                   .map((o) => (
-                                    <label key={o.key} className="block min-w-0">
+                                    <label
+                                      key={o.key}
+                                      className="block min-w-0"
+                                    >
                                       <span className="text-xs text-gray-500">
                                         {optionLabel(o.key, t)}
                                       </span>
                                       <span className="mt-1 block">
                                         <Select
                                           value={selected[o.key] ?? ""}
-                                          onValueChange={(v) => chooseOption(o.key, v)}
+                                          onValueChange={(v) =>
+                                            chooseOption(o.key, v)
+                                          }
                                         >
                                           <SelectTrigger className="cursor-pointer w-full rounded-md border-gray-200 bg-white font-medium text-gray-900 focus-visible:border-[rgb(var(--color-brand))] focus-visible:ring-[rgb(var(--color-brand))]/20">
                                             <SelectValue placeholder="—" />
@@ -930,7 +1011,10 @@ export default function BuyForMe() {
                                             className="max-h-72 rounded-md border-gray-200 bg-white"
                                           >
                                             {o.values.map((v) => {
-                                              const available = isAvailable(o.key, v);
+                                              const available = isAvailable(
+                                                o.key,
+                                                v,
+                                              );
                                               return (
                                                 <SelectItem
                                                   key={v}
@@ -940,7 +1024,11 @@ export default function BuyForMe() {
                                                   {v}
                                                   {!available && (
                                                     <span className="ml-1 text-[11px]">
-                                                      ({t("form.options.unavailable")})
+                                                      (
+                                                      {t(
+                                                        "form.options.unavailable",
+                                                      )}
+                                                      )
                                                     </span>
                                                   )}
                                                 </SelectItem>
@@ -1011,7 +1099,10 @@ export default function BuyForMe() {
                             {optionGroups
                               .filter((o) => o.mode === "single")
                               .map((o) => (
-                                <p key={o.key} className="text-xs text-gray-500">
+                                <p
+                                  key={o.key}
+                                  className="text-xs text-gray-500"
+                                >
                                   {optionLabel(o.key, t)}:{" "}
                                   <span className="font-semibold text-gray-900">
                                     {o.values[0]}
@@ -1051,7 +1142,11 @@ export default function BuyForMe() {
                                 className="cursor-pointer inline-flex h-9 flex-1 items-center justify-center gap-2 rounded bg-[rgb(var(--color-brand))] px-4 text-sm font-semibold text-black transition-colors hover:bg-[rgb(var(--color-brand-dark))]"
                               >
                                 {t("panel.ctaButton")}
-                                <ArrowRight size={15} strokeWidth={3} aria-hidden="true" />
+                                <ArrowRight
+                                  size={15}
+                                  strokeWidth={3}
+                                  aria-hidden="true"
+                                />
                               </button>
                             )}
                           </div>
@@ -1060,9 +1155,7 @@ export default function BuyForMe() {
                     </div>
                   )}
 
-                  {["unavailable", "manual"].includes(
-                    preview.status,
-                  ) && (
+                  {["unavailable", "manual"].includes(preview.status) && (
                     <div className="flex flex-col gap-4 border border-gray-200 bg-white p-5">
                       <div className="flex items-start gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--color-brand))]/15 text-gray-900">
@@ -1081,7 +1174,9 @@ export default function BuyForMe() {
                             <button
                               type="button"
                               onClick={() =>
-                                requestPreview(form.productLink, { immediate: true })
+                                requestPreview(form.productLink, {
+                                  immediate: true,
+                                })
                               }
                               className="cursor-pointer mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-gray-700 hover:text-gray-900"
                             >
@@ -1106,7 +1201,10 @@ export default function BuyForMe() {
                         />
                       </Field>
                       <div className="grid grid-cols-2 gap-3">
-                        <Field label={t("form.color")} optional={t("form.optional")}>
+                        <Field
+                          label={t("form.color")}
+                          optional={t("form.optional")}
+                        >
                           <input
                             name="color"
                             type="text"
@@ -1116,7 +1214,10 @@ export default function BuyForMe() {
                             className={cls("color")}
                           />
                         </Field>
-                        <Field label={t("form.size")} optional={t("form.optional")}>
+                        <Field
+                          label={t("form.size")}
+                          optional={t("form.optional")}
+                        >
                           <input
                             name="size"
                             type="text"
@@ -1128,7 +1229,10 @@ export default function BuyForMe() {
                         </Field>
                       </div>
                       <div className="grid grid-cols-2 items-end gap-3">
-                        <Field label={t("form.price")} optional={t("form.optional")}>
+                        <Field
+                          label={t("form.price")}
+                          optional={t("form.optional")}
+                        >
                           <input
                             name="price"
                             type="text"
@@ -1152,185 +1256,210 @@ export default function BuyForMe() {
 
                 {/* ── Contact form (after the customer confirms when a product is shown) ── */}
                 {(!product || showForm) && (
-                <form
-                  ref={formRef}
-                  onSubmit={handleSubmit}
-                  noValidate
-                  className="scroll-mt-24 bg-white border border-gray-200 p-6 md:p-7 flex flex-col gap-5"
-                >
-                  {/* Honeypot: off-screen field people never see. Bots that fill
+                  <form
+                    ref={formRef}
+                    onSubmit={handleSubmit}
+                    noValidate
+                    className="scroll-mt-24 bg-white border border-gray-200 p-6 md:p-7 flex flex-col gap-5"
+                  >
+                    {/* Honeypot: off-screen field people never see. Bots that fill
                       every input fill this too. Odd name + autocomplete off +
                       password-manager ignore flags keep autofill away from it. */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0"
-                  >
-                    <label htmlFor="bfm_hp_ref">Leave this field empty</label>
-                    <input
-                      ref={honeypotRef}
-                      id="bfm_hp_ref"
-                      name="bfm_hp_ref"
-                      type="text"
-                      tabIndex={-1}
-                      autoComplete="off"
-                      data-1p-ignore="true"
-                      data-lpignore="true"
-                      data-bwignore="true"
-                      data-form-type="other"
-                      defaultValue=""
-                    />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-gray-400">
-                      {t("form.contactGroup")}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      {t("form.subheading")}
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Field label={t("form.name")} error={visibleErrors.name}>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -left-[9999px] top-0 h-px w-px overflow-hidden opacity-0"
+                    >
+                      <label htmlFor="bfm_hp_ref">Leave this field empty</label>
                       <input
-                        name="name"
+                        ref={honeypotRef}
+                        id="bfm_hp_ref"
+                        name="bfm_hp_ref"
                         type="text"
-                        autoComplete="name"
-                        placeholder={t("form.namePlaceholder")}
-                        value={form.name}
-                        onChange={handleChange}
-                        className={cls("name")}
-                      />
-                    </Field>
-                    <Field label={t("form.phone")} error={visibleErrors.phone}>
-                      <input
-                        name="phone"
-                        type="tel"
-                        autoComplete="tel"
-                        placeholder="+251 91 234 5678"
-                        value={form.phone}
-                        onChange={handleChange}
-                        className={cls("phone")}
-                      />
-                    </Field>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Field label={t("form.email")} error={visibleErrors.email}>
-                      <input
-                        name="email"
-                        type="email"
-                        autoComplete="email"
-                        placeholder={t("form.emailPlaceholder")}
-                        value={form.email}
-                        onChange={handleChange}
-                        className={cls("email")}
-                      />
-                    </Field>
-                    <Field label={t("form.city")} error={visibleErrors.city}>
-                      <Select
-                        value={form.city}
-                        onValueChange={(v) => setField("city", v)}
-                      >
-                        <SelectTrigger
-                          aria-invalid={Boolean(visibleErrors.city)}
-                          className={`cursor-pointer h-auto! w-full rounded-lg px-4 py-2.5 text-sm ${
-                            visibleErrors.city
-                              ? "border-red-400 bg-red-50"
-                              : "border-gray-200 bg-gray-50 focus-visible:border-[rgb(var(--color-brand))] focus-visible:ring-[rgb(var(--color-brand))]/20"
-                          } data-placeholder:text-gray-400 text-gray-800`}
-                        >
-                          <SelectValue placeholder={t("form.cityPlaceholder")} />
-                        </SelectTrigger>
-                        <SelectContent
-                          container={portalEl}
-                          className="rounded-md border-gray-200 bg-white"
-                        >
-                          {DESTINATIONS.map((d) => (
-                            <SelectItem
-                              key={d}
-                              value={d}
-                              className="cursor-pointer focus:bg-[rgb(var(--color-brand))]/15"
-                            >
-                              {t(`form.destinations.${d}`)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  </div>
-
-                  {CAPTCHA_SITE_KEY && (
-                    <div>
-                      <Recaptcha
-                        key={captchaKey}
-                        siteKey={CAPTCHA_SITE_KEY}
-                        hl={locale === "am" ? "am" : "en"}
-                        onToken={setCaptchaToken}
-                        failedText={t("form.captchaFailed")}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        data-1p-ignore="true"
+                        data-lpignore="true"
+                        data-bwignore="true"
+                        data-form-type="other"
+                        defaultValue=""
                       />
                     </div>
-                  )}
-                  {botError && (
-                    <p className="-mt-2 text-xs text-red-500" role="alert">
-                      {botError}
-                    </p>
-                  )}
-
-                  {/* Preferred chat app (required before sending) + submit, side by side */}
-                  <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
-                    <Field label={t("form.contactVia")} error={visibleErrors.contactMethod}>
-                      <Select
-                        value={form.contactMethod}
-                        onValueChange={(v) => setField("contactMethod", v)}
-                      >
-                        <SelectTrigger
-                          aria-invalid={Boolean(visibleErrors.contactMethod)}
-                          className="cursor-pointer h-auto! w-full rounded-lg border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 data-placeholder:text-gray-400 focus-visible:border-[rgb(var(--color-brand))] focus-visible:ring-[rgb(var(--color-brand))]/20"
-                        >
-                          <SelectValue placeholder={t("form.contactViaPlaceholder")} />
-                        </SelectTrigger>
-                        <SelectContent
-                          container={portalEl}
-                          className="rounded-md border-gray-200 bg-white"
-                        >
-                          {CHAT_OPTIONS.map(({ value, Icon }) => (
-                            <SelectItem
-                              key={value}
-                              value={value}
-                              className="cursor-pointer focus:bg-[rgb(var(--color-brand))]/15"
-                            >
-                              <span className="flex items-center gap-2">
-                                <Icon size={14} className="shrink-0 text-gray-600" aria-hidden="true" />
-                                {value}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
                     <div>
-                      <button
-                        type="submit"
-                        disabled={
-                          !form.contactMethod ||
-                          status === "sending" ||
-                          (Boolean(CAPTCHA_SITE_KEY) && !captchaToken)
-                        }
-                        className="cursor-pointer inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded bg-[rgb(var(--color-brand))] px-6 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-[rgb(var(--color-brand-dark))] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300"
-                      >
-                        {status === "sending" ? (
-                          <>
-                            <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
-                            {t("form.sending")}
-                          </>
-                        ) : (
-                          <>
-                            {t("form.submit")}
-                            <ArrowRight size={16} strokeWidth={3} aria-hidden="true" />
-                          </>
-                        )}
-                      </button>
+                      <p className="text-xs font-bold uppercase tracking-widest text-gray-400">
+                        {t("form.contactGroup")}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {t("form.subheading")}
+                      </p>
                     </div>
-                  </div>
-                </form>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <Field label={t("form.name")} error={visibleErrors.name}>
+                        <input
+                          name="name"
+                          type="text"
+                          autoComplete="name"
+                          placeholder={t("form.namePlaceholder")}
+                          value={form.name}
+                          onChange={handleChange}
+                          className={cls("name")}
+                        />
+                      </Field>
+                      <Field
+                        label={t("form.phone")}
+                        error={visibleErrors.phone}
+                      >
+                        <input
+                          name="phone"
+                          type="tel"
+                          autoComplete="tel"
+                          placeholder="+251 91 234 5678"
+                          value={form.phone}
+                          onChange={handleChange}
+                          className={cls("phone")}
+                        />
+                      </Field>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <Field
+                        label={t("form.email")}
+                        error={visibleErrors.email}
+                      >
+                        <input
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder={t("form.emailPlaceholder")}
+                          value={form.email}
+                          onChange={handleChange}
+                          className={cls("email")}
+                        />
+                      </Field>
+                      <Field label={t("form.city")} error={visibleErrors.city}>
+                        <Select
+                          value={form.city}
+                          onValueChange={(v) => setField("city", v)}
+                        >
+                          <SelectTrigger
+                            aria-invalid={Boolean(visibleErrors.city)}
+                            className={`cursor-pointer h-auto! w-full rounded-lg px-4 py-2.5 text-sm ${
+                              visibleErrors.city
+                                ? "border-red-400 bg-red-50"
+                                : "border-gray-200 bg-gray-50 focus-visible:border-[rgb(var(--color-brand))] focus-visible:ring-[rgb(var(--color-brand))]/20"
+                            } data-placeholder:text-gray-400 text-gray-800`}
+                          >
+                            <SelectValue
+                              placeholder={t("form.cityPlaceholder")}
+                            />
+                          </SelectTrigger>
+                          <SelectContent
+                            container={portalEl}
+                            className="rounded-md border-gray-200 bg-white"
+                          >
+                            {DESTINATIONS.map((d) => (
+                              <SelectItem
+                                key={d}
+                                value={d}
+                                className="cursor-pointer focus:bg-[rgb(var(--color-brand))]/15"
+                              >
+                                {t(`form.destinations.${d}`)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    </div>
+
+                    {CAPTCHA_SITE_KEY && (
+                      <div>
+                        <Recaptcha
+                          key={captchaKey}
+                          siteKey={CAPTCHA_SITE_KEY}
+                          hl={locale === "am" ? "am" : "en"}
+                          onToken={setCaptchaToken}
+                          failedText={t("form.captchaFailed")}
+                        />
+                      </div>
+                    )}
+                    {botError && (
+                      <p className="-mt-2 text-xs text-red-500" role="alert">
+                        {botError}
+                      </p>
+                    )}
+
+                    {/* Preferred chat app (required before sending) + submit, side by side */}
+                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+                      <Field
+                        label={t("form.contactVia")}
+                        error={visibleErrors.contactMethod}
+                      >
+                        <Select
+                          value={form.contactMethod}
+                          onValueChange={(v) => setField("contactMethod", v)}
+                        >
+                          <SelectTrigger
+                            aria-invalid={Boolean(visibleErrors.contactMethod)}
+                            className="cursor-pointer h-auto! w-full rounded-lg border-gray-200 bg-gray-50 px-3 py-2.5 text-sm text-gray-800 data-placeholder:text-gray-400 focus-visible:border-[rgb(var(--color-brand))] focus-visible:ring-[rgb(var(--color-brand))]/20"
+                          >
+                            <SelectValue
+                              placeholder={t("form.contactViaPlaceholder")}
+                            />
+                          </SelectTrigger>
+                          <SelectContent
+                            container={portalEl}
+                            className="rounded-md border-gray-200 bg-white"
+                          >
+                            {CHAT_OPTIONS.map(({ value, Icon }) => (
+                              <SelectItem
+                                key={value}
+                                value={value}
+                                className="cursor-pointer focus:bg-[rgb(var(--color-brand))]/15"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <Icon
+                                    size={14}
+                                    className="shrink-0 text-gray-600"
+                                    aria-hidden="true"
+                                  />
+                                  {value}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      <div>
+                        <button
+                          type="submit"
+                          disabled={
+                            !form.contactMethod ||
+                            status === "sending" ||
+                            (Boolean(CAPTCHA_SITE_KEY) && !captchaToken)
+                          }
+                          className="cursor-pointer inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded bg-[rgb(var(--color-brand))] px-6 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-[rgb(var(--color-brand-dark))] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-500 disabled:hover:bg-gray-300"
+                        >
+                          {status === "sending" ? (
+                            <>
+                              <LoaderCircle
+                                size={16}
+                                className="animate-spin"
+                                aria-hidden="true"
+                              />
+                              {t("form.sending")}
+                            </>
+                          ) : (
+                            <>
+                              {t("form.submit")}
+                              <ArrowRight
+                                size={16}
+                                strokeWidth={3}
+                                aria-hidden="true"
+                              />
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
                 )}
               </>
             )}
