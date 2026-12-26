@@ -31,6 +31,7 @@ export const STORE_DOMAINS = [
   { domain: "etsy.com", id: "etsy", name: "Etsy" },
   { domain: "etsy.me", id: "etsy", name: "Etsy", short: true },
   { domain: "nike.com", id: "nike", name: "Nike" },
+  { domain: "fashionnova.com", id: "fashionnova", name: "Fashion Nova" },
 ];
 
 /** Store names for messages, e.g. "Amazon, SHEIN, Walmart, …". */
@@ -137,6 +138,11 @@ export function shortStoreUrl(value) {
       const id = url.searchParams.get("goods_id");
       if (id) return `${origin}/goods.html?goods_id=${id}`;
       break;
+    }
+    case "fashionnova": {
+      // The variant is the chosen size, so keep it.
+      const variant = url.searchParams.get("variant");
+      return `${origin}${path}${variant ? `?variant=${variant}` : ""}`;
     }
     default:
       // SHEIN, Walmart, Costco, Best Buy, Nike: the product ID is in the path.

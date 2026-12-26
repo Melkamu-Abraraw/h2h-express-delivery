@@ -88,6 +88,14 @@ const STORES = [
     height: 157,
     className: "h-4",
   },
+  {
+    name: "Fashion Nova",
+    href: "https://www.fashionnova.com",
+    src: "/images/stores/fashionnova-logo.png",
+    width: 720,
+    height: 88,
+    className: "h-3",
+  },
 ];
 
 const STEP_ICONS = [Link2, Receipt, Package, House];
