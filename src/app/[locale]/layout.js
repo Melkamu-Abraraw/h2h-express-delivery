@@ -1,5 +1,6 @@
 import "../globals.css";
 import { NextIntlClientProvider } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { Inter } from "next/font/google";
 import Script from "next/script";
 import Header from "@/components/common/Header";
@@ -92,6 +93,15 @@ const jsonLd = {
   },
 };
 
+// Only the languages in META exist; any other /[locale] value returns a 404.
+export const dynamicParams = false;
+// Pages are prerendered; refresh daily so the footer year stays current.
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+  return Object.keys(META).map((locale) => ({ locale }));
+}
+
 export async function generateMetadata({ params }) {
   const { locale } = await params;
   const m = META[locale] ?? META.en;
@@ -149,6 +159,8 @@ export async function generateMetadata({ params }) {
 
 export default async function LocaleLayout({ children, params }) {
   const { locale } = await params;
+  // Lets next-intl render statically, which dynamicParams = false relies on.
+  setRequestLocale(locale);
   const messages = (await import(`../../messages/${locale}.json`)).default;
   const m = META[locale] ?? META.en;
 

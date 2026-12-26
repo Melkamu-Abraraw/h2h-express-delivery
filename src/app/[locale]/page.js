@@ -1,3 +1,4 @@
+import { setRequestLocale } from "next-intl/server";
 import Hero from "@/components/Hero";
 import ServicesSection from "@/components/ServicesSection";
 import ServicesGrid from "@/components/ServicesGrid";
@@ -9,7 +10,10 @@ import FaqSection from "@/components/Faq";
 import WhyChooseUs from "@/components/WhyChooseUs";
 
 // Pass lang as a prop from your i18n setup
-export default function Home() {
+export default async function Home({ params }) {
+  const { locale } = await params;
+  setRequestLocale(locale); // required for static rendering with next-intl
+
   return (
     <div>
       <Hero />
